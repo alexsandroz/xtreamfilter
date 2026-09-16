@@ -22,8 +22,12 @@ _RESERVED_ROUTES = frozenset(("full", "live", "movie", "series", "api", "static"
 
 @router.get("/merged/live/{username}/{password}/{stream_id}")
 @router.get("/merged/live/{username}/{password}/{stream_id}.{ext}")
+@router.head("/merged/live/{username}/{password}/{stream_id}")
+@router.head("/merged/live/{username}/{password}/{stream_id}.{ext}")
 @router.get("/merged/{username}/{password}/{stream_id}")
 @router.get("/merged/{username}/{password}/{stream_id}.{ext}")
+@router.head("/merged/{username}/{password}/{stream_id}")
+@router.head("/merged/{username}/{password}/{stream_id}.{ext}")
 async def proxy_live_stream_merged(
     request: Request, username: str, password: str, stream_id: str, ext: str = "ts",
     cfg: ConfigService = Depends(get_config_service),
@@ -39,11 +43,15 @@ async def proxy_live_stream_merged(
         upstream_url = f"{host}/{source['username']}/{source['password']}/{original_id}.{ext}"
     if cfg.get_proxy_enabled():
         return await proxy_stream(upstream_url, request, stream_type="live")
-    return RedirectResponse(url=upstream_url, status_code=302)
+    if request.method == "HEAD":
+        return Response(status_code=307, headers={"location": upstream_url, "content-type": "video/mp2t"})
+    return RedirectResponse(url=upstream_url, status_code=307, headers=dict(request.headers))
 
 
 @router.get("/merged/movie/{username}/{password}/{stream_id}")
 @router.get("/merged/movie/{username}/{password}/{stream_id}.{ext}")
+@router.head("/merged/movie/{username}/{password}/{stream_id}.{ext}")
+@router.head("/merged/movie/{username}/{password}/{stream_id}.{ext}")
 async def proxy_movie_stream_merged(
     request: Request, username: str, password: str, stream_id: str, ext: str = "mp4",
     cfg: ConfigService = Depends(get_config_service),
@@ -56,11 +64,15 @@ async def proxy_movie_stream_merged(
     upstream_url = f"{host}/movie/{source['username']}/{source['password']}/{original_id}.{ext}"
     if cfg.get_proxy_enabled():
         return await proxy_stream(upstream_url, request, stream_type="vod")
-    return RedirectResponse(url=upstream_url, status_code=302)
+    if request.method == "HEAD":
+        return Response(status_code=307, headers={"location": upstream_url, "content-type": "video/mp4"})
+    return RedirectResponse(url=upstream_url, status_code=307, headers=dict(request.headers))
 
 
 @router.get("/merged/series/{username}/{password}/{stream_id}")
 @router.get("/merged/series/{username}/{password}/{stream_id}.{ext}")
+@router.head("/merged/series/{username}/{password}/{stream_id}")
+@router.head("/merged/series/{username}/{password}/{stream_id}.{ext}")
 async def proxy_series_stream_merged(
     request: Request, username: str, password: str, stream_id: str, ext: str = "mp4",
     cfg: ConfigService = Depends(get_config_service),
@@ -72,8 +84,10 @@ async def proxy_series_stream_merged(
     host = source["host"].rstrip("/")
     upstream_url = f"{host}/series/{source['username']}/{source['password']}/{original_id}.{ext}"
     if cfg.get_proxy_enabled():
-        return await proxy_stream(upstream_url, request, stream_type="series")
-    return RedirectResponse(url=upstream_url, status_code=302)
+        return await proxy_stream(upstream_url, request, stream_type="series")    
+    if request.method == "HEAD":
+        return Response(status_code=307, headers={"location": upstream_url, "content-type": "video/mp4"})
+    return RedirectResponse(url=upstream_url, status_code=307, headers=dict(request.headers))
 
 
 # ------------------------------------------------------------------
@@ -83,6 +97,8 @@ async def proxy_series_stream_merged(
 
 @router.get("/live/{username}/{password}/{stream_id}")
 @router.get("/live/{username}/{password}/{stream_id}.{ext}")
+@router.head("/live/{username}/{password}/{stream_id}")
+@router.head("/live/{username}/{password}/{stream_id}.{ext}")
 async def proxy_live_stream(
     request: Request, username: str, password: str, stream_id: str, ext: str = "ts",
     cfg: ConfigService = Depends(get_config_service),
@@ -91,14 +107,21 @@ async def proxy_live_stream(
     host, upstream_user, upstream_pass = cache.get_source_credentials_for_stream(stream_id, "live")
     if not host:
         return Response(content="Source not found", status_code=404)
-    upstream_url = f"{host}/{upstream_user}/{upstream_pass}/{stream_id}.{ext}"
+    if host == 'http://iptvperfeito.ddns.net:25461':
+        upstream_url = f"{host}/live/{upstream_user}/{upstream_pass}/{stream_id}.{ext}"
+    else:
+        upstream_url = f"{host}/{upstream_user}/{upstream_pass}/{stream_id}.{ext}"
     if cfg.get_proxy_enabled():
         return await proxy_stream(upstream_url, request, stream_type="live")
-    return RedirectResponse(url=upstream_url, status_code=302)
+    if request.method == "HEAD":
+        return Response(status_code=307, headers={"location": upstream_url, "content-type": "video/mp2t"})
+    return RedirectResponse(url=upstream_url, status_code=307, headers=dict(request.headers))
 
 
 @router.get("/movie/{username}/{password}/{stream_id}")
 @router.get("/movie/{username}/{password}/{stream_id}.{ext}")
+@router.head("/movie/{username}/{password}/{stream_id}")
+@router.head("/movie/{username}/{password}/{stream_id}.{ext}")
 async def proxy_movie_stream(
     request: Request, username: str, password: str, stream_id: str, ext: str = "mp4",
     cfg: ConfigService = Depends(get_config_service),
@@ -110,11 +133,15 @@ async def proxy_movie_stream(
     upstream_url = f"{host}/movie/{upstream_user}/{upstream_pass}/{stream_id}.{ext}"
     if cfg.get_proxy_enabled():
         return await proxy_stream(upstream_url, request, stream_type="vod")
-    return RedirectResponse(url=upstream_url, status_code=302)
+    if request.method == "HEAD":
+        return Response(status_code=307, headers={"location": upstream_url, "content-type": "video/mp4"})
+    return RedirectResponse(url=upstream_url, status_code=307, headers=dict(request.headers))
 
 
 @router.get("/series/{username}/{password}/{stream_id}")
 @router.get("/series/{username}/{password}/{stream_id}.{ext}")
+@router.head("/series/{username}/{password}/{stream_id}")
+@router.head("/series/{username}/{password}/{stream_id}.{ext}")
 async def proxy_series_stream(
     request: Request, username: str, password: str, stream_id: str, ext: str = "mp4",
     cfg: ConfigService = Depends(get_config_service),
@@ -125,5 +152,7 @@ async def proxy_series_stream(
         return Response(content="Source not found", status_code=404)
     upstream_url = f"{host}/series/{upstream_user}/{upstream_pass}/{stream_id}.{ext}"
     if cfg.get_proxy_enabled():
-        return await proxy_stream(upstream_url, request, stream_type="series")
-    return RedirectResponse(url=upstream_url, status_code=302)
+        return await proxy_stream(upstream_url, request, stream_type="series")    
+    if request.method == "HEAD":
+        return Response(status_code=307, headers={"location": upstream_url, "content-type": "video/mp4"})
+    return RedirectResponse(url=upstream_url, status_code=307, headers=dict(request.headers))
