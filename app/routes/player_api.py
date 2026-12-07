@@ -170,10 +170,7 @@ async def get_player_info(
 
     # Build the proxy stream URL (always proxied for in-browser playback / CORS)
     if content_type == "live":
-        if source['route'] == 'perfeito':
-            stream_url = f"/merged/live/user/pass/{source_index * 10_000_000 + stream_id}.m3u8"
-        else:    
-            stream_url = f"/merged/user/pass/{source_index * 10_000_000 + stream_id}.{fmt}"
+        stream_url = f"/merged/user/pass/{source_index * 10_000_000 + stream_id}.{fmt}"
     elif content_type == "vod":
         stream_url = f"/merged/movie/user/pass/{source_index * 10_000_000 + stream_id}.{fmt}"
     elif content_type == "series":
@@ -212,6 +209,9 @@ async def get_player_info(
     else:
         # For live, still try to probe audio tracks (useful for multi-language channels)
         audio_tracks = await _probe_audio_tracks(upstream_url)
+
+    if not cfg.get_proxy_enabled():
+        stream_url = upstream_url;        
 
     return {
         "stream_url": stream_url,

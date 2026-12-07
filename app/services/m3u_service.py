@@ -56,9 +56,10 @@ class M3uService:
 
         lines = ["#EXTM3U"]
         stats = {"live": 0, "vod": 0, "series": 0, "excluded": 0, "sources": 0}
-        enabled_sources = [s for s in sources if s.get("enabled", True)]
 
-        for source_index, source in enumerate(enabled_sources):
+        for source_index, source in enumerate(sources):
+            if not source.get("enabled", True):
+                continue
             source_id = source.get("id", "default")
             prefix = source.get("prefix", "")
             filters = source.get("filters", {})

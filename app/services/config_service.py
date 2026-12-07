@@ -225,13 +225,13 @@ class ConfigService:
         return None
 
     def get_source_by_index(self, index: int) -> dict | None:
-        enabled = self.get_enabled_sources()
+        enabled = self.get_sources()
         if 0 <= index < len(enabled):
             return enabled[index]
         return None
 
     def get_source_index(self, source_id: str) -> int:
-        for i, source in enumerate(self.get_enabled_sources()):
+        for i, source in enumerate(self.get_sources()):
             if source.get("id") == source_id:
                 return i
         return 0

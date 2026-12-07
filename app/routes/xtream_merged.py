@@ -65,6 +65,7 @@ async def player_api_merged(
 ):
     config = cfg.config
     enabled_sources = [s for s in config.get("sources", []) if s.get("enabled", True)]
+    all_sources = [s for s in config.get("sources", [])]
     action = request.query_params.get("action", "")
 
     if not enabled_sources:
@@ -91,10 +92,10 @@ async def player_api_merged(
             return Response(content=response.content, status_code=response.status_code)
 
         elif action in ("get_live_categories", "get_vod_categories", "get_series_categories"):
-            return await asyncio.to_thread(_handle_get_categories, action, enabled_sources, cache, cat_svc)
+            return await asyncio.to_thread(_handle_get_categories, action, all_sources, cache, cat_svc)
 
         elif action in ("get_live_streams", "get_vod_streams", "get_series"):
-            return await asyncio.to_thread(_handle_get_streams, action, request, enabled_sources, cache, cat_svc)
+            return await asyncio.to_thread(_handle_get_streams, action, request, all_sources, cache, cat_svc)
 
         elif action == "get_series_info":
             return await _handle_get_series_info(request, client, cfg)
@@ -129,7 +130,7 @@ _STREAM_ACTION_MAP = {
 }
 
 
-def _handle_get_categories(action: str, enabled_sources, cache: CacheService, cat_svc: CategoryService):
+def _handle_get_categories(action: str, all_sources, cache: CacheService, cat_svc: CategoryService):
     ct, cache_key = _CONTENT_TYPE_MAP[action]
     result = []
     # Custom categories first
@@ -140,7 +141,9 @@ def _handle_get_categories(action: str, enabled_sources, cache: CacheService, ca
             "category_name": cc["name"],
             "parent_id": 0,
         })
-    for idx, source in enumerate(enabled_sources):
+    for idx, source in enumerate(all_sources):
+        if not source.get("enabled", True):
+            continue
         source_id = source.get("id")
         prefix = source.get("prefix", "")
         filters = source.get("filters", {}).get(ct, {}).get("groups", [])
@@ -155,7 +158,7 @@ def _handle_get_categories(action: str, enabled_sources, cache: CacheService, ca
     return result
 
 
-def _handle_get_streams(action: str, request: Request, enabled_sources, cache: CacheService, cat_svc: CategoryService):
+def _handle_get_streams(action: str, request: Request, all_sources, cache: CacheService, cat_svc: CategoryService):
     ct, stream_key, cat_key, id_field = _STREAM_ACTION_MAP[action]
     requested_cat_id = request.query_params.get("category_id")
     result = []
@@ -168,7 +171,9 @@ def _handle_get_streams(action: str, request: Request, enabled_sources, cache: C
             key = (item.get("source_id"), str(item.get("id")))
             custom_item_cats.setdefault(key, []).append(cat_id_str)
 
-    for idx, source in enumerate(enabled_sources):
+    for idx, source in enumerate(all_sources):
+        if not source.get("enabled", True):
+            continue
         source_id = source.get("id")
         filters = source.get("filters", {})
         group_filters = filters.get(ct, {}).get("groups", [])
